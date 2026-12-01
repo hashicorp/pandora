@@ -405,7 +405,7 @@ service "migrate" {
 }
 service "mongocluster" {
   name      = "MongoCluster"
-  available = ["2024-07-01", "2025-09-01", "2026-06-01"]
+  available = ["2024-07-01", "2025-09-01", "2026-06-01", "2026-09-01"]
 }
 service "monitor" {
   name      = "Insights"
@@ -624,7 +624,7 @@ service "storagediscovery" {
 }
 service "storagemover" {
   name      = "StorageMover"
-  available = ["2023-03-01", "2024-07-01", "2025-07-01"]
+  available = ["2023-03-01", "2024-07-01", "2025-07-01", "2026-05-01"]
 }
 service "storagepool" {
   name      = "StoragePool"
