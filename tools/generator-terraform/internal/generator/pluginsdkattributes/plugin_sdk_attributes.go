@@ -140,9 +140,18 @@ func (h PluginSdkAttributesHelpers) codeForPluginSdkAttribute(field models.Terra
 	if err != nil {
 		return nil, fmt.Errorf("building attributes for validation: %+v", err)
 	}
-	attributes = append(attributes, *validationAttributes...)
 
-	codeForObjectDefinition, err := h.attributesForObjectDefinition(field.ObjectDefinition)
+	elementValidationAttributes := make([]string, 0)
+	if field.ObjectDefinition.Type == models.ListTerraformSchemaObjectDefinitionType || field.ObjectDefinition.Type == models.SetTerraformSchemaObjectDefinitionType {
+		// lists and sets are validated per-element; the SDK rejects ValidateFunc on the collection itself
+		if isScalarTerraformSchemaObjectDefinition(field.ObjectDefinition.NestedObject) {
+			elementValidationAttributes = *validationAttributes
+		}
+	} else {
+		attributes = append(attributes, *validationAttributes...)
+	}
+
+	codeForObjectDefinition, err := h.attributesForObjectDefinition(field.ObjectDefinition, elementValidationAttributes)
 	if err != nil {
 		return nil, fmt.Errorf("building attributes for object definition: %+v", err)
 	}
@@ -232,7 +241,7 @@ func attributesForPossibleValuesDefinition(input models.TerraformSchemaFieldVali
 	return nil, fmt.Errorf("internal-error: unimplemented validation possible values type: %q", string(input.PossibleValues.Type))
 }
 
-func (h PluginSdkAttributesHelpers) attributesForObjectDefinition(input models.TerraformSchemaObjectDefinition) (*[]string, error) {
+func (h PluginSdkAttributesHelpers) attributesForObjectDefinition(input models.TerraformSchemaObjectDefinition, elementValidationAttributes []string) (*[]string, error) {
 	attributes := make([]string, 0)
 	switch input.Type {
 	case models.BooleanTerraformSchemaObjectDefinitionType:
@@ -309,7 +318,7 @@ Elem: &pluginsdk.Resource{
 }
 `, *codeForModel)))
 			} else {
-				nestedAttributes, err := h.attributesForObjectDefinition(*input.NestedObject)
+				nestedAttributes, err := h.attributesForObjectDefinition(*input.NestedObject, nil)
 				if err != nil {
 					return nil, fmt.Errorf("building attributes for nested object definition: %+v", err)
 				}
@@ -352,15 +361,17 @@ Elem: &pluginsdk.Resource{
 }
 `, *codeForModel)))
 			} else {
-				nestedAttributes, err := h.attributesForObjectDefinition(*input.NestedObject)
+				nestedAttributes, err := h.attributesForObjectDefinition(*input.NestedObject, nil)
 				if err != nil {
 					return nil, fmt.Errorf("building attributes for nested object definition: %+v", err)
 				}
+				elementAttributes := append(make([]string, 0, len(*nestedAttributes)+len(elementValidationAttributes)), *nestedAttributes...)
+				elementAttributes = append(elementAttributes, elementValidationAttributes...)
 				attributes = append(attributes, strings.TrimSpace(fmt.Sprintf(`
 Elem: &pluginsdk.Schema{
 	%[1]s,
 }
-`, strings.Join(*nestedAttributes, ",\n"))))
+`, strings.Join(elementAttributes, ",\n"))))
 			}
 		}
 
@@ -371,6 +382,22 @@ Elem: &pluginsdk.Schema{
 	}
 
 	return &attributes, nil
+}
+
+// Checks whether the definition is a scalar type that supports validation.
+func isScalarTerraformSchemaObjectDefinition(input *models.TerraformSchemaObjectDefinition) bool {
+	if input == nil {
+		return false
+	}
+	switch input.Type {
+	case models.BooleanTerraformSchemaObjectDefinitionType,
+		models.DateTimeTerraformSchemaObjectDefinitionType,
+		models.FloatTerraformSchemaObjectDefinitionType,
+		models.IntegerTerraformSchemaObjectDefinitionType,
+		models.StringTerraformSchemaObjectDefinitionType:
+		return true
+	}
+	return false
 }
 
 func codeForPluginSdkCommonSchemaAttribute(field models.TerraformSchemaField) (*string, error) {

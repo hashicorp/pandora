@@ -1138,3 +1138,102 @@ func TestPluginSdkAttributes_CodeForSetOfReferenceType(t *testing.T) {
 		testhelpers.AssertTemplatedCodeMatches(t, testCase.expected, *actual)
 	}
 }
+
+func TestPluginSdkAttributes_CodeForListAndSetWithValidation(t *testing.T) {
+	validation := models.TerraformSchemaFieldValidationPossibleValuesDefinition{
+		PossibleValues: &models.TerraformSchemaFieldValidationPossibleValuesDefinitionImpl{
+			Type:   models.StringTerraformSchemaFieldValidationPossibleValuesType,
+			Values: []any{"Default", "NewestVM"},
+		},
+	}
+
+	testData := []struct {
+		name     string
+		input    models.TerraformSchemaField
+		expected string
+	}{
+		{
+			name: "list of strings validates each element",
+			input: models.TerraformSchemaField{
+				ObjectDefinition: models.TerraformSchemaObjectDefinition{
+					Type: models.ListTerraformSchemaObjectDefinitionType,
+					NestedObject: &models.TerraformSchemaObjectDefinition{
+						Type: models.StringTerraformSchemaObjectDefinitionType,
+					},
+				},
+				Optional:   true,
+				Validation: validation,
+			},
+			expected: `
+{
+	Elem: &pluginsdk.Schema{
+		Type: pluginsdk.TypeString,
+		ValidateFunc: validation.StringInSlice([]string{
+			"Default",
+			"NewestVM",
+		}, false),
+	},
+	Optional: true,
+	Type: pluginsdk.TypeList,
+}
+`,
+		},
+		{
+			name: "set of strings validates each element",
+			input: models.TerraformSchemaField{
+				ObjectDefinition: models.TerraformSchemaObjectDefinition{
+					Type: models.SetTerraformSchemaObjectDefinitionType,
+					NestedObject: &models.TerraformSchemaObjectDefinition{
+						Type: models.StringTerraformSchemaObjectDefinitionType,
+					},
+				},
+				Optional:   true,
+				Validation: validation,
+			},
+			expected: `
+{
+	Elem: &pluginsdk.Schema{
+		Type: pluginsdk.TypeString,
+		ValidateFunc: validation.StringInSlice([]string{
+			"Default",
+			"NewestVM",
+		}, false),
+	},
+	Optional: true,
+	Type: pluginsdk.TypeSet,
+}
+`,
+		},
+		{
+			name: "scalar string keeps validation on the field",
+			input: models.TerraformSchemaField{
+				ObjectDefinition: models.TerraformSchemaObjectDefinition{
+					Type: models.StringTerraformSchemaObjectDefinitionType,
+				},
+				Optional:   true,
+				Validation: validation,
+			},
+			expected: `
+{
+	Optional: true,
+	Type: pluginsdk.TypeString,
+	ValidateFunc: validation.StringInSlice([]string{
+		"Default",
+		"NewestVM",
+	}, false),
+}
+`,
+		},
+	}
+
+	for _, testCase := range testData {
+		t.Run(testCase.name, func(t *testing.T) {
+			helper := PluginSdkAttributesHelpers{}
+			actual, err := helper.codeForPluginSdkAttribute(testCase.input)
+			if err != nil {
+				t.Fatalf("unexpected error: %+v", err)
+			}
+			testhelpers.AssertTemplatedCodeMatches(t, testCase.expected, *actual)
+		})
+	}
+}
