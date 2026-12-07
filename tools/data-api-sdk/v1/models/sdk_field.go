@@ -17,6 +17,11 @@ type SDKField struct {
 	// Description specifies the description for this SDKField.
 	Description string `json:"description"`
 
+	// ForceOmitEmpty specifies that this field should be marshalled with the `omitempty` tag option regardless of whether it is Optional.
+	// This is intended for use by Data Workarounds, for fields which can't otherwise express this, such as references to discriminated parent types (interfaces)
+	// which would otherwise be marshalled as a literal `null` when unset which certain APIs reject (e.g. Data Factory).
+	ForceOmitEmpty bool `json:"forceOmitEmpty,omitempty"`
+
 	// JsonName specifies the name of this field within the JSON - which is typically in camelCase.
 	JsonName string `json:"jsonName"`
 

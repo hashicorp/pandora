@@ -31,6 +31,7 @@ var workarounds = []workaround{
 	workaroundDataFactory23013{},
 	workaroundDataFactory28837{},
 	workaroundDataFactory39594{},
+	workaroundDataFactorySecretBaseOmitEmpty{},
 	workaroundDataMigration31001{},
 	workaroundDigitalTwins25120{},
 	workaroundFluidRelay39089{},
