@@ -1,6 +1,6 @@
 module github.com/hashicorp/pandora/tools/generator-go-sdk
 
-go 1.26.11
+go 1.26.12
 
 require (
 	github.com/hashicorp/go-azure-helpers v0.82.0
