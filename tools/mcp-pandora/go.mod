@@ -1,6 +1,6 @@
 module github.com/hashicorp/pandora/tools/mcp-pandora
 
-go 1.26.11
+go 1.26.12
 
 replace github.com/hashicorp/pandora/tools/data-api-repository => ../data-api-repository
 
