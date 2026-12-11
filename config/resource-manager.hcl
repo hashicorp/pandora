@@ -141,7 +141,7 @@ service "containerinstance" {
 }
 service "containerregistry" {
   name      = "ContainerRegistry"
-  available = ["2019-06-01-preview", "2023-07-01", "2023-11-01-preview", "2025-04-01", "2025-11-01"]
+  available = ["2019-06-01-preview", "2023-07-01", "2023-11-01-preview", "2025-04-01", "2025-11-01", "2026-11-01"]
 }
 service "containerservice" {
   name      = "ContainerService"
@@ -405,7 +405,7 @@ service "migrate" {
 }
 service "mongocluster" {
   name      = "MongoCluster"
-  available = ["2024-07-01", "2025-09-01", "2026-06-01"]
+  available = ["2024-07-01", "2025-09-01", "2026-06-01", "2026-09-01"]
 }
 service "monitor" {
   name      = "Insights"
@@ -425,7 +425,7 @@ service "mysql" {
 }
 service "netapp" {
   name      = "NetApp"
-  available = ["2025-01-01", "2025-03-01", "2025-06-01", "2025-12-01", "2026-01-01", "2026-05-01"]
+  available = ["2025-01-01", "2025-03-01", "2025-06-01", "2025-12-01", "2026-01-01", "2026-05-01", "2026-09-01"]
 }
 service "network" {
   name      = "Network"
@@ -624,7 +624,7 @@ service "storagediscovery" {
 }
 service "storagemover" {
   name      = "StorageMover"
-  available = ["2023-03-01", "2024-07-01", "2025-07-01"]
+  available = ["2023-03-01", "2024-07-01", "2025-07-01", "2026-05-01"]
 }
 service "storagepool" {
   name      = "StoragePool"
