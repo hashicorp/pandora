@@ -20,7 +20,7 @@ service "apicenter" {
 }
 service "apimanagement" {
   name      = "ApiManagement"
-  available = ["2022-08-01", "2024-05-01"]
+  available = ["2022-08-01", "2024-05-01", "2026-11-01"]
 }
 service "app" {
   name      = "ContainerApps"
