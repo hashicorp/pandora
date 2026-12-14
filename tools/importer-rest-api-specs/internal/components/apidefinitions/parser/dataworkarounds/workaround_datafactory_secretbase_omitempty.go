@@ -10,15 +10,8 @@ import (
 	sdkModels "github.com/hashicorp/pandora/tools/data-api-sdk/v1/models"
 )
 
-// workaroundDataFactorySecretBaseOmitEmpty works around two issues in the DataFactory 2018-06-01 API Definitions:
-//
-//  1. `AzureSqlDatabaseLinkedServiceTypeProperties.Password` is defined as a reference to `AzureKeyVaultSecretReference`,
-//     but the API also accepts a `SecureString`. It's changed to reference `SecretBase` to allow passing either one.
-//  2. Fields in `AzureSqlDatabaseLinkedServiceTypeProperties` that reference the `SecretBase` interface (such as `ServicePrincipalKey`) are generated without `omitempty`,
-//     so an unset value is marshalled as a literal `null`, which the API rejects. These fields are flagged with `ForceOmitEmpty`.
-//
-// Issue for the `Password` type: https://github.com/Azure/azure-rest-api-specs/issues/48785
-// The SecretBase -> `omitempty` change has no upstream issue as this is a generation issue rather than an API spec issue but globally modifying the generator will affect a large number of other fields/models.
+// workaroundDataFactorySecretBaseOmitEmpty adds omitempty to `AzureSqlDatabaseLinkedServiceTypeProperties` that reference the `SecretBase` interface (such as `ServicePrincipalKey`),
+// as an unset value is marshalled as a literal `null`, which the API rejects. These fields are flagged with `ForceOmitEmpty`.
 var _ workaround = workaroundDataFactorySecretBaseOmitEmpty{}
 
 type workaroundDataFactorySecretBaseOmitEmpty struct{}
@@ -41,22 +34,6 @@ func (workaroundDataFactorySecretBaseOmitEmpty) Process(input sdkModels.APIVersi
 	if !ok {
 		return nil, errors.New("expected a model named `AzureSqlDatabaseLinkedServiceTypeProperties` but didn't get one")
 	}
-
-	password, ok := model.Fields["Password"]
-	if !ok {
-		return nil, errors.New("expected a field named `Password` but didn't get one")
-	}
-
-	if password.ObjectDefinition.Type != sdkModels.ReferenceSDKObjectDefinitionType || pointer.From(password.ObjectDefinition.ReferenceName) != "AzureKeyVaultSecretReference" {
-		return nil, errors.New("expected `Password` to reference `AzureKeyVaultSecretReference` but it didn't, the `Password` part of this workaround can be removed")
-	}
-
-	password.ObjectDefinition = sdkModels.SDKObjectDefinition{
-		Type:          sdkModels.ReferenceSDKObjectDefinitionType,
-		ReferenceName: pointer.To("SecretBase"),
-	}
-	password.Optional = true
-	model.Fields["Password"] = password
 
 	for fieldName, field := range model.Fields {
 		if field.ObjectDefinition.Type != sdkModels.ReferenceSDKObjectDefinitionType || pointer.From(field.ObjectDefinition.ReferenceName) != "SecretBase" {
