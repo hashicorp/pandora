@@ -371,6 +371,10 @@ func (c modelsTemplater) structLineForField(fieldName, fieldType string, fieldDe
 		}
 	}
 
+	if fieldDetails.ForceOmitEmpty && !strings.Contains(jsonDetails, ",omitempty") {
+		jsonDetails += ",omitempty"
+	}
+
 	line := fmt.Sprintf("\t%s %s `json:\"%s\"`", fieldName, fieldType, jsonDetails)
 
 	if data.generateDescriptionsForModels && !excludeComments && fieldDetails.Description != "" {

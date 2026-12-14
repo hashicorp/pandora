@@ -40,6 +40,9 @@ type ModelField struct {
 	// Description contains the description for this field
 	Description *string `json:"description,omitempty"`
 
+	// ForceOmitEmpty specifies that this field should be marshalled with the `omitempty` tag option regardless of whether it is Optional, set by Data Workarounds.
+	ForceOmitEmpty bool `json:"forceOmitEmpty,omitempty"`
+
 	// JsonName contains the Name following JSON casing convention
 	JsonName string `json:"jsonName"`
 
