@@ -281,6 +281,10 @@ service "fabric" {
   name      = "Fabric"
   available = ["2023-11-01"]
 }
+service "fileshares" {
+  name      = "FileShares"
+  available = ["2026-06-01"]
+}
 service "fluidrelay" {
   name      = "FluidRelay"
   available = ["2022-05-26", "2022-06-01"]
