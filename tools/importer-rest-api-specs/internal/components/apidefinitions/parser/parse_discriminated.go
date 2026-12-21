@@ -12,7 +12,7 @@ import (
 	parserModels "github.com/hashicorp/pandora/tools/importer-rest-api-specs/internal/components/apidefinitions/parser/models"
 )
 
-func (p *apiDefinitionsParser) FindOrphanedDiscriminatedModels(serviceName string) (*parserModels.ParseResult, error) {
+func (p *APIDefinitionsParser) FindOrphanedDiscriminatedModels(serviceName string) (*parserModels.ParseResult, error) {
 	result := parserModels.ParseResult{
 		Constants: map[string]sdkModels.SDKConstant{},
 		Models:    map[string]sdkModels.SDKModel{},

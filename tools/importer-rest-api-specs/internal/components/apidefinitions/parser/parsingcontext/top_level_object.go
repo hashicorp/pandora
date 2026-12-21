@@ -12,10 +12,8 @@ import (
 
 func (c *Context) findTopLevelObject(name string) (*spec.Schema, error) {
 	// case specific match first
-	for modelName, model := range c.SwaggerSpecWithReferencesRaw.Definitions {
-		if modelName == name {
-			return &model, nil
-		}
+	if model, ok := c.SwaggerSpecWithReferencesRaw.Definitions[name]; ok {
+		return &model, nil
 	}
 
 	// case insensitive catch

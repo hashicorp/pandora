@@ -28,12 +28,15 @@ func parseAPIVersion(serviceName string, input discoveryModels.AvailableDataSetF
 		NamesToResourceIDs:              make(map[string]sdkModels.ResourceID),
 		Constants:                       make(map[string]sdkModels.SDKConstant),
 	}
-	for _, filePath := range input.FilePathsContainingAPIDefinitions {
+	// building a parser is expensive, so the parsers built here are reused when parsing the APIResources below
+	parsers := make([]*parser.APIDefinitionsParser, len(input.FilePathsContainingAPIDefinitions))
+	for i, filePath := range input.FilePathsContainingAPIDefinitions {
 		logging.Tracef("Loading the Resource IDs from %q..", filePath)
 		parser, err := parser.NewAPIDefinitionsParser(filePath)
 		if err != nil {
 			return nil, fmt.Errorf("parsing the API Definitions within %q: %+v", filePath, err)
 		}
+		parsers[i] = parser
 
 		parser.DataPlane = input.DataSetIsDataPlane
 		parsedResourceIds, err := parser.ParseResourceIds()
@@ -49,12 +52,14 @@ func parseAPIVersion(serviceName string, input discoveryModels.AvailableDataSetF
 
 	// Next let's go through and process each of the API Definitions to give us a map of APIResource name (key) to APIResource (value)
 	apiResources := make(map[string]sdkModels.APIResource)
-	for _, filePath := range input.FilePathsContainingAPIDefinitions {
+	for i, filePath := range input.FilePathsContainingAPIDefinitions {
 		logging.Tracef("Processing API Definitions from file %q..", filePath)
 		var err error
-		if apiResources, err = parseAPIResourcesFromFile(filePath, serviceName, resourceProvider, apiResources, foundResourceIDs); err != nil {
+		if apiResources, err = parseAPIResourcesFromFile(parsers[i], filePath, serviceName, resourceProvider, apiResources, foundResourceIDs); err != nil {
 			return nil, fmt.Errorf("parsing the APIResources from the API Definitions within %q: %+v", filePath, err)
 		}
+		// release the parser once it's no longer needed
+		parsers[i] = nil
 
 		logging.Tracef("There are now %d APIResources", len(apiResources))
 		logging.Tracef("Processing API Definitions from file %q - Completed.", filePath)

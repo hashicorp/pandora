@@ -164,6 +164,11 @@ func resolveExternalSwaggerReferences(input *loads.Document, filePath string) (*
 
 	dir, _ := filepath.Split(filePath)
 
+	// cache external Swagger documents so each is loaded once per resolution pass rather than once per referenced
+	// model. this must remain scoped to this function call, since the resolved schemas are subsequently mutated
+	// (e.g. by Mixin/Flatten), and must never be seeded with `input`.
+	loadedDocs := make(map[string]*loads.Document)
+
 	if input.Analyzer != nil {
 		refs := input.Analyzer.AllRefs()
 		for _, ref := range refs {
@@ -173,7 +178,7 @@ func resolveExternalSwaggerReferences(input *loads.Document, filePath string) (*
 				continue
 			}
 
-			if err := resolveRefsForModel(ref, filePath, dir, input, externalReferences); err != nil {
+			if err := resolveRefsForModel(ref, filePath, dir, input, externalReferences, loadedDocs); err != nil {
 				return nil, fmt.Errorf("resolving external ref %q in %q: %+v", ref.String(), filePath, err)
 			}
 		}
@@ -189,7 +194,7 @@ func resolveExternalSwaggerReferences(input *loads.Document, filePath string) (*
 // resolveRefsForModel accepts a reference to a model, and attempts to resolve it by loading an external swagger file,
 // or finding it in the current swagger document. Once loaded, it is added to the `refs` map and recursively
 // inspected for any refs so that they may also be resolved.
-func resolveRefsForModel(ref spec.Ref, filePath, topLevelDir string, doc *loads.Document, refs map[string]spec.Schema) error {
+func resolveRefsForModel(ref spec.Ref, filePath, topLevelDir string, doc *loads.Document, refs map[string]spec.Schema, loadedDocs map[string]*loads.Document) error {
 	// ignore parameters as we don't use these. we might need to include these at some point, if the go-openapi parser
 	// is unable to resolve them internally (which has not happened yet)
 	if strings.HasPrefix(ref.GetURL().Fragment, "/parameters/") {
@@ -216,9 +221,14 @@ func resolveRefsForModel(ref spec.Ref, filePath, topLevelDir string, doc *loads.
 	// decide whether to look for the model definition in the current file, or another referenced file
 	refDoc := doc
 	if modelFilePath != filePath {
-		newDoc, err := loads.Spec(modelFilePath)
-		if err != nil {
-			return fmt.Errorf("load swagger %s: %+v", modelFilePath, err)
+		newDoc, ok := loadedDocs[modelFilePath]
+		if !ok {
+			var err error
+			newDoc, err = loads.Spec(modelFilePath)
+			if err != nil {
+				return fmt.Errorf("load swagger %s: %+v", modelFilePath, err)
+			}
+			loadedDocs[modelFilePath] = newDoc
 		}
 
 		refDoc = newDoc
@@ -232,14 +242,14 @@ func resolveRefsForModel(ref spec.Ref, filePath, topLevelDir string, doc *loads.
 	refs[modelName] = resolvedModel
 
 	// look for any refs in the properties (fields) of the resolved model
-	if err := resolveRefsForProperties(resolvedModel.Properties, modelFilePath, topLevelDir, refDoc, refs); err != nil {
+	if err := resolveRefsForProperties(resolvedModel.Properties, modelFilePath, topLevelDir, refDoc, refs, loadedDocs); err != nil {
 		return err
 	}
 
 	// some models use `additionalProperties`, these may contain refs
 	if resolvedModel.AdditionalProperties != nil && resolvedModel.AdditionalProperties.Schema != nil {
 		if resolvedModel.AdditionalProperties.Schema.Ref.String() != "" {
-			if err := resolveRefsForModel(resolvedModel.AdditionalProperties.Schema.Ref, modelFilePath, topLevelDir, refDoc, refs); err != nil {
+			if err := resolveRefsForModel(resolvedModel.AdditionalProperties.Schema.Ref, modelFilePath, topLevelDir, refDoc, refs, loadedDocs); err != nil {
 				return err
 			}
 		}
@@ -247,7 +257,7 @@ func resolveRefsForModel(ref spec.Ref, filePath, topLevelDir string, doc *loads.
 
 	// some models use a top-level `items`, i.e. in the case of a type array(object)
 	if items := resolvedModel.Items; items != nil && items.Schema != nil && items.Schema.Ref.String() != "" {
-		if err := resolveRefsForModel(items.Schema.Ref, modelFilePath, topLevelDir, refDoc, refs); err != nil {
+		if err := resolveRefsForModel(items.Schema.Ref, modelFilePath, topLevelDir, refDoc, refs, loadedDocs); err != nil {
 			return err
 		}
 	}
@@ -255,7 +265,7 @@ func resolveRefsForModel(ref spec.Ref, filePath, topLevelDir string, doc *loads.
 	// look for parent models - this could be a plain child model, or a discriminated implementation
 	for _, allOf := range resolvedModel.AllOf {
 		if allOf.Ref.String() != "" {
-			if err := resolveRefsForModel(allOf.Ref, modelFilePath, topLevelDir, refDoc, refs); err != nil {
+			if err := resolveRefsForModel(allOf.Ref, modelFilePath, topLevelDir, refDoc, refs, loadedDocs); err != nil {
 				return err
 			}
 		}
@@ -282,7 +292,7 @@ func resolveRefsForModel(ref spec.Ref, filePath, topLevelDir string, doc *loads.
 							return fmt.Errorf("constructing a Ref for %q: %v", defName, err)
 						}
 
-						if err = resolveRefsForModel(childRef, modelFilePath, topLevelDir, refDoc, refs); err != nil {
+						if err = resolveRefsForModel(childRef, modelFilePath, topLevelDir, refDoc, refs, loadedDocs); err != nil {
 							return err
 						}
 						break
@@ -296,12 +306,12 @@ func resolveRefsForModel(ref spec.Ref, filePath, topLevelDir string, doc *loads.
 }
 
 // resolveRefsForProperties attempts to resolve any references contained within the properties for a model
-func resolveRefsForProperties(properties spec.SchemaProperties, modelFilePath, topLevelDir string, refDoc *loads.Document, refs map[string]spec.Schema) error {
+func resolveRefsForProperties(properties spec.SchemaProperties, modelFilePath, topLevelDir string, refDoc *loads.Document, refs map[string]spec.Schema, loadedDocs map[string]*loads.Document) error {
 	for _, prop := range properties {
 		// some property types inherit from another model
 		for _, allOf := range prop.AllOf {
 			if allOf.Ref.String() != "" {
-				if err := resolveRefsForModel(allOf.Ref, modelFilePath, topLevelDir, refDoc, refs); err != nil {
+				if err := resolveRefsForModel(allOf.Ref, modelFilePath, topLevelDir, refDoc, refs, loadedDocs); err != nil {
 					return err
 				}
 			}
@@ -310,13 +320,13 @@ func resolveRefsForProperties(properties spec.SchemaProperties, modelFilePath, t
 		// some properties use `additionalProperties`
 		if prop.AdditionalProperties != nil && prop.AdditionalProperties.Schema != nil {
 			if prop.AdditionalProperties.Schema.Ref.String() != "" {
-				if err := resolveRefsForModel(prop.AdditionalProperties.Schema.Ref, modelFilePath, topLevelDir, refDoc, refs); err != nil {
+				if err := resolveRefsForModel(prop.AdditionalProperties.Schema.Ref, modelFilePath, topLevelDir, refDoc, refs, loadedDocs); err != nil {
 					return err
 				}
 			}
 
 			if items := prop.AdditionalProperties.Schema.Items; items != nil && items.Schema != nil && items.Schema.Ref.String() != "" {
-				if err := resolveRefsForModel(items.Schema.Ref, modelFilePath, topLevelDir, refDoc, refs); err != nil {
+				if err := resolveRefsForModel(items.Schema.Ref, modelFilePath, topLevelDir, refDoc, refs, loadedDocs); err != nil {
 					return err
 				}
 			}
@@ -324,20 +334,20 @@ func resolveRefsForProperties(properties spec.SchemaProperties, modelFilePath, t
 
 		// look for a model referenced directly by the property
 		if prop.Ref.String() != "" {
-			if err := resolveRefsForModel(prop.Ref, modelFilePath, topLevelDir, refDoc, refs); err != nil {
+			if err := resolveRefsForModel(prop.Ref, modelFilePath, topLevelDir, refDoc, refs, loadedDocs); err != nil {
 				return err
 			}
 		}
 
 		// look for a model referenced directly by the items of a property (i.e. for array elements)
 		if items := prop.Items; items != nil && items.Schema != nil && items.Schema.Ref.String() != "" {
-			if err := resolveRefsForModel(items.Schema.Ref, modelFilePath, topLevelDir, refDoc, refs); err != nil {
+			if err := resolveRefsForModel(items.Schema.Ref, modelFilePath, topLevelDir, refDoc, refs, loadedDocs); err != nil {
 				return err
 			}
 		}
 
 		// recursively resolve any refs for properties which have inlined models
-		if err := resolveRefsForProperties(prop.Properties, modelFilePath, topLevelDir, refDoc, refs); err != nil {
+		if err := resolveRefsForProperties(prop.Properties, modelFilePath, topLevelDir, refDoc, refs, loadedDocs); err != nil {
 			return err
 		}
 	}

@@ -9,7 +9,7 @@ import (
 	"github.com/hashicorp/pandora/tools/importer-rest-api-specs/internal/components/apidefinitions/parser/resourceids"
 )
 
-func (p *apiDefinitionsParser) ParseResourceIds() (*resourceids.ParseResult, error) {
+func (p *APIDefinitionsParser) ParseResourceIds() (*resourceids.ParseResult, error) {
 	parser := resourceids.NewParser(p.context.SwaggerSpecExpanded)
 	parser.DataPlane = p.DataPlane
 	resourceIds, err := parser.Parse()

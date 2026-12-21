@@ -9,19 +9,19 @@ import (
 	"github.com/hashicorp/pandora/tools/importer-rest-api-specs/internal/components/apidefinitions/parser/parsingcontext"
 )
 
-type apiDefinitionsParser struct {
+type APIDefinitionsParser struct {
 	context *parsingcontext.Context
 
 	DataPlane bool
 }
 
-func NewAPIDefinitionsParser(filePath string) (*apiDefinitionsParser, error) {
+func NewAPIDefinitionsParser(filePath string) (*APIDefinitionsParser, error) {
 	parsingContext, err := parsingcontext.BuildFromFile(filePath)
 	if err != nil {
 		return nil, fmt.Errorf("building the parsing context: %+v", err)
 	}
 
-	return &apiDefinitionsParser{
+	return &APIDefinitionsParser{
 		context: parsingContext,
 	}, nil
 }
