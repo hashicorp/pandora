@@ -16,12 +16,7 @@ import (
 	"github.com/hashicorp/pandora/tools/importer-rest-api-specs/internal/logging"
 )
 
-func parseAPIResourcesFromFile(filePath, serviceName string, resourceProvider *string, parsedAPIResources map[string]sdkModels.APIResource, resourceIds resourceids.ParseResult) (map[string]sdkModels.APIResource, error) {
-	parser, err := parser.NewAPIDefinitionsParser(filePath)
-	if err != nil {
-		return nil, fmt.Errorf("parsing the API Definitions within %q: %+v", filePath, err)
-	}
-
+func parseAPIResourcesFromFile(parser *parser.APIDefinitionsParser, filePath, serviceName string, resourceProvider *string, parsedAPIResources map[string]sdkModels.APIResource, resourceIds resourceids.ParseResult) (map[string]sdkModels.APIResource, error) {
 	// 1. Find the Swagger Tags
 	tags := parser.ParseSwaggerTags()
 

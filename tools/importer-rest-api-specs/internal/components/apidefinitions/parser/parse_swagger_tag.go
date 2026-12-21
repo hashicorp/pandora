@@ -13,7 +13,7 @@ import (
 	"github.com/hashicorp/pandora/tools/importer-rest-api-specs/internal/components/apidefinitions/parser/resourceids"
 )
 
-func (p *apiDefinitionsParser) ParseAPIResourceWithinSwaggerTag(tag, resourceProvider *string, resourceIds resourceids.ParseResult, existingAPIResource sdkModels.APIResource) (*sdkModels.APIResource, error) {
+func (p *APIDefinitionsParser) ParseAPIResourceWithinSwaggerTag(tag, resourceProvider *string, resourceIds resourceids.ParseResult, existingAPIResource sdkModels.APIResource) (*sdkModels.APIResource, error) {
 	result := parserModels.ParseResult{
 		Constants: existingAPIResource.Constants,
 		Models:    existingAPIResource.Models,

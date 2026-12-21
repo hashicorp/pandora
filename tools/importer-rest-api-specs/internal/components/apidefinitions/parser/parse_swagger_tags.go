@@ -9,7 +9,7 @@ import (
 	"github.com/hashicorp/pandora/tools/importer-rest-api-specs/internal/components/apidefinitions/parser/cleanup"
 )
 
-func (p *apiDefinitionsParser) ParseSwaggerTags() []string {
+func (p *APIDefinitionsParser) ParseSwaggerTags() []string {
 	tags := make(map[string]struct{})
 
 	for _, operation := range p.context.SwaggerSpecExpanded.Operations() {
