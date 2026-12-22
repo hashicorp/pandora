@@ -17,7 +17,7 @@ var _ workaround = workaroundManagedDevopsPools40905{}
 type workaroundManagedDevopsPools40905 struct{}
 
 func (workaroundManagedDevopsPools40905) IsApplicable(serviceName string, apiVersion sdkModels.APIVersion) bool {
-	return serviceName == "DevOpsInfrastructure" && (apiVersion.APIVersion == "2025-01-21" || apiVersion.APIVersion == "2025-09-20")
+	return serviceName == "DevOpsInfrastructure" && (apiVersion.APIVersion == "2025-01-21" || apiVersion.APIVersion == "2025-09-20" || apiVersion.APIVersion == "2026-06-02")
 }
 
 func (workaroundManagedDevopsPools40905) Name() string {
