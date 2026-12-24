@@ -210,7 +210,7 @@ service "devcenter" {
 }
 service "deviceprovisioningservices" {
   name      = "DeviceProvisioningServices"
-  available = ["2022-02-05", "2022-12-12"]
+  available = ["2022-02-05", "2022-12-12", "2026-11-01"]
 }
 service "deviceregistry" {
   name      = "DeviceRegistry"
