@@ -72,7 +72,7 @@ service "azurestackhci" {
 }
 service "batch" {
   name      = "Batch"
-  available = ["2024-07-01"]
+  available = ["2024-07-01", "2026-10-01"]
 }
 service "billing" {
   name      = "Billing"
