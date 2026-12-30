@@ -555,7 +555,7 @@ service "scvmm" {
 }
 service "search" {
   name      = "Search"
-  available = ["2024-06-01-preview", "2025-05-01"]
+  available = ["2024-06-01-preview", "2025-05-01", "2026-11-01"]
 }
 service "security" {
   name      = "Security"
